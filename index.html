@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1020">
+<title>مولّد البطاقات المصورة</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@700&family=Tajawal:wght@700&display=swap">
+<style>
+:root{
+  --bg:#0a1020;
+  --surface:#101a2e;
+  --surface-2:#16233c;
+  --surface-3:#1d2d4a;
+  --line:#22334f;
+  --line-soft:#1a2740;
+  --text:#e8eef8;
+  --text-dim:#93a3bd;
+  --text-mute:#5d6d88;
+  --accent:#4f9cff;
+  --accent-2:#2f7df0;
+  --accent-3:#8fc2ff;
+  --accent-soft:rgba(79,156,255,.13);
+  --ok:#3ddc97;
+  --warn:#ffb84d;
+  --danger:#ff6b6b;
+  --radius:14px;
+  --radius-sm:10px;
+  --shadow:0 8px 28px rgba(0,0,0,.5);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:'Tajawal',Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--text);
+  display:flex; flex-direction:column; overflow:hidden;
+  font-size:15px; line-height:1.5;
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(79,156,255,.10), transparent 42%),
+    radial-gradient(circle at 88% 100%, rgba(47,125,240,.08), transparent 42%);
+}
+
+.topbar{
+  display:flex; align-items:center; gap:10px;
+  padding:calc(12px + var(--safe-t)) 16px 12px;
+  background:var(--surface); border-bottom:1px solid var(--line);
+  flex-shrink:0; z-index:10;
+}
+.title{font-weight:700; font-size:16px; letter-spacing:-.2px}
+.title small{display:block; font-size:11px; color:var(--text-mute); font-weight:400; margin-top:2px}
+.grow{flex:1}
+
+.btn{
+  font:inherit; font-weight:700; font-size:13px; cursor:pointer;
+  padding:10px 16px; border-radius:var(--radius-sm);
+  border:1px solid transparent; transition:.18s;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  white-space:nowrap; min-height:40px;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:#04121f; box-shadow:0 4px 14px rgba(79,156,255,.32);
+}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary:disabled{opacity:.5; cursor:not-allowed; box-shadow:none}
+.btn-line{background:transparent; color:var(--text); border-color:var(--line)}
+.btn-line:hover{background:var(--surface-2); border-color:var(--surface-3)}
+.btn-soft{background:var(--accent-soft); color:var(--accent-3); border-color:transparent}
+.btn-soft:hover{background:rgba(79,156,255,.22)}
+
+.shell{flex:1; display:flex; min-height:0; position:relative}
+
+.side{
+  width:320px; flex-shrink:0; background:var(--surface);
+  border-left:1px solid var(--line); overflow-y:auto;
+  padding:18px; display:flex; flex-direction:column; gap:22px;
+}
+.side::-webkit-scrollbar{width:6px}
+.side::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px}
+
+.group{display:flex; flex-direction:column; gap:12px}
+.group-title{
+  font-size:11px; font-weight:700; color:var(--text-mute);
+  letter-spacing:.6px; padding-bottom:9px;
+  border-bottom:1px solid var(--line-soft);
+}
+.row{display:flex; align-items:center; gap:10px}
+.row label{font-size:13px; color:var(--text-dim); min-width:78px; flex-shrink:0}
+.row input, .row select{
+  font:inherit; font-size:14px; flex:1; min-width:0;
+  padding:10px 12px; border-radius:var(--radius-sm);
+  border:1px solid var(--line); background:var(--surface-2);
+  color:var(--text); transition:.18s;
+}
+.row input:focus, .row select:focus{
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+.row input[type=color]{
+  padding:0; width:42px; height:38px; flex:none;
+  border-radius:var(--radius-sm); cursor:pointer;
+  background:transparent; border:1px solid var(--line);
+}
+.row input[type=number]{width:68px; flex:none; text-align:center}
+.row input[type=range]{accent-color:var(--accent); padding:0}
+
+.preview{
+  display:flex; align-items:center; justify-content:center;
+  height:84px; background:var(--surface-2); border-radius:var(--radius-sm);
+  border:1px solid var(--line-soft);
+}
+.preview .box{
+  border:2px solid var(--accent); border-radius:5px;
+  background:var(--surface); transition:.2s;
+  display:grid; place-items:center; font-size:10px; color:var(--accent-3);
+  font-weight:700;
+}
+
+.stage{flex:1; display:flex; flex-direction:column; min-width:0}
+.toolbar{
+  display:flex; align-items:center; gap:10px;
+  padding:10px 16px; background:var(--surface);
+  border-bottom:1px solid var(--line); flex-shrink:0;
+}
+.toolbar select{
+  font:inherit; font-size:14px; font-weight:700;
+  padding:10px 12px; border-radius:var(--radius-sm);
+  border:1px solid var(--line); background:var(--surface-2);
+  color:var(--text); min-width:0; flex:1; max-width:240px;
+}
+.toolbar select:focus{outline:none; border-color:var(--accent)}
+.chip{
+  font-size:12px; color:var(--text-dim); background:var(--surface-2);
+  padding:7px 12px; border-radius:20px; font-weight:700; white-space:nowrap;
+  border:1px solid var(--line-soft);
+}
+.chip b{color:var(--accent)}
+
+.scroll{
+  flex:1; overflow:auto; padding:16px;
+  -webkit-overflow-scrolling:touch;
+}
+#cards{padding:0; font-size:0; line-height:0}
+
+.c{
+  display:inline-flex; flex-direction:column; box-sizing:border-box;
+  width:var(--w); height:var(--h); margin:2mm;
+  border:2px solid var(--brand); border-radius:4mm;
+  background:var(--bg-card,#fff); padding:2mm; position:relative;
+  vertical-align:top; break-inside:avoid; overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+  transition:box-shadow .2s, transform .2s;
+}
+.c:hover{box-shadow:0 10px 26px rgba(0,0,0,.5); transform:translateY(-2px)}
+.p{
+  flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:calc(var(--h)*.45); font-weight:700;
+  order:1; overflow:hidden;
+}
+.p img{width:100%; height:100%; object-fit:contain; border-radius:3mm}
+.t{
+  font-size:var(--f); font-weight:700; text-align:center;
+  line-height:1.4; order:var(--tp); color:var(--tc);
+  font-family:var(--ff),Tahoma; padding:1mm 0;
+}
+.o{order:3; font-size:9px; text-align:center; color:var(--brand); opacity:.85}
+
+.b{
+  position:absolute; top:4px; left:4px; display:none;
+  gap:3px; z-index:2; background:rgba(10,16,32,.94);
+  padding:3px; border-radius:8px; border:1px solid var(--line);
+}
+.c:hover .b{display:flex}
+.b button{
+  border:none; background:var(--surface-2); color:var(--text);
+  border-radius:6px; width:28px; height:28px; cursor:pointer;
+  font-size:13px; display:grid; place-items:center; transition:.15s;
+}
+.b button:hover{background:var(--accent); color:#04121f}
+.miss{border-color:var(--danger) !important; border-style:dashed}
+
+.logo{
+  position:absolute; top:2mm; width:var(--ls); height:var(--ls);
+  object-fit:contain; display:none; z-index:1;
+}
+.haslogo .logo{display:block}
+.haslogo .c{padding-top:calc(var(--ls) + 3mm)}
+body[data-lp=right] .logo{right:2mm}
+body[data-lp=left] .logo{left:2mm}
+
+.progress{
+  position:fixed; left:0; right:0; bottom:0;
+  background:var(--surface); border-top:1px solid var(--line);
+  padding:14px 18px; display:none; align-items:center; gap:14px;
+  z-index:20; box-shadow:0 -8px 28px rgba(0,0,0,.5);
+  padding-bottom:calc(14px + var(--safe-b));
+}
+.progress.active{display:flex}
+.progress .bar{
+  flex:1; height:6px; background:var(--surface-3); border-radius:6px; overflow:hidden;
+}
+.progress .bar i{
+  display:block; height:100%; width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--accent-3));
+  border-radius:6px; transition:width .25s;
+}
+.progress .lbl{font-size:13px; font-weight:700; color:var(--text-dim); white-space:nowrap}
+
+.toasts{
+  position:fixed; top:calc(72px + var(--safe-t)); left:50%; transform:translateX(-50%);
+  z-index:50; display:flex; flex-direction:column; gap:8px; align-items:center;
+  pointer-events:none; width:calc(100% - 32px); max-width:400px;
+}
+.toast{
+  background:var(--surface-2); color:var(--text);
+  border:1px solid var(--line); padding:12px 16px; border-radius:var(--radius-sm);
+  font-size:13px; font-weight:700; box-shadow:var(--shadow);
+  animation:pop .25s ease; width:100%; text-align:center;
+}
+.toast.warn{border-color:var(--warn); color:var(--warn)}
+.toast.ok{border-color:var(--ok); color:var(--ok)}
+@keyframes pop{from{opacity:0; transform:translateY(-8px)}to{opacity:1; transform:none}}
+
+.empty{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; padding:80px 20px; color:var(--text-mute); text-align:center;
+}
+.empty .mark{
+  width:56px; height:56px; border-radius:16px;
+  border:2px dashed var(--line); display:grid; place-items:center;
+  font-size:22px; color:var(--text-mute);
+}
+.empty p{margin:0; font-size:14px; max-width:320px; line-height:1.7}
+
+.tabbar{
+  display:none;
+  position:fixed; left:0; right:0; bottom:0;
+  background:var(--surface); border-top:1px solid var(--line);
+  z-index:30; padding-bottom:var(--safe-b);
+}
+.tabbar-inner{display:flex}
+.tab{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:10px 4px; background:none; border:none; cursor:pointer;
+  color:var(--text-mute); font:inherit; font-size:11px; font-weight:700;
+  transition:.15s; min-height:58px; justify-content:center;
+  position:relative;
+}
+.tab .glyph{font-size:18px; line-height:1}
+.tab.active{color:var(--accent)}
+.tab.active::before{
+  content:''; position:absolute; top:0; left:25%; right:25%; height:2px;
+  background:var(--accent); border-radius:0 0 2px 2px;
+}
+
+.sheet{
+  display:none;
+  position:fixed; inset:0; z-index:40;
+  background:rgba(0,0,0,.65);
+  align-items:flex-end;
+}
+.sheet.open{display:flex}
+.sheet-panel{
+  width:100%; max-height:90vh; background:var(--surface);
+  border-radius:22px 22px 0 0; overflow-y:auto;
+  padding:0 0 calc(20px + var(--safe-b));
+  animation:slideUp .28s cubic-bezier(.2,.8,.2,1);
+  border-top:1px solid var(--line);
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
+.sheet-head{
+  position:sticky; top:0; background:var(--surface);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 20px; border-bottom:1px solid var(--line); z-index:1;
+}
+.sheet-head h2{margin:0; font-size:16px; font-weight:700}
+.sheet-close{
+  background:var(--surface-2); border:none; color:var(--text);
+  width:34px; height:34px; border-radius:50%; cursor:pointer;
+  font-size:18px; display:grid; place-items:center; transition:.15s;
+}
+.sheet-close:hover{background:var(--danger); color:#fff}
+.sheet-body{padding:18px 20px; display:flex; flex-direction:column; gap:22px}
+
+@media (max-width:860px){
+  body{font-size:14px}
+  .side{display:none}
+  .topbar{padding:calc(10px + var(--safe-t)) 12px 10px; gap:8px}
+  .title{font-size:15px}
+  .title small{display:none}
+  .topbar .btn{padding:9px 12px; font-size:12px; min-height:38px}
+  .toolbar{padding:10px 12px; gap:8px; flex-wrap:wrap}
+  .toolbar select{max-width:none; flex:1 1 140px; font-size:13px; padding:9px 11px}
+  .chip{font-size:11px; padding:6px 10px}
+  .scroll{padding:12px 8px 90px}
+  .c{margin:1.5mm}
+  .tabbar{display:block}
+  .progress{bottom:calc(58px + var(--safe-b)); padding-bottom:14px}
+  .toasts{top:calc(64px + var(--safe-t))}
+  .sheet-body{padding:16px}
+}
+
+@media (max-width:380px){
+  .title{font-size:14px}
+  .topbar .btn{padding:8px 10px; font-size:11px}
+}
+
+@page{size:A4; margin:8mm}
+@media print{
+  html,body{height:auto; overflow:visible; display:block; background:#fff}
+  .topbar,.side,.toolbar,.progress,.toasts,.empty,.tabbar,.sheet{display:none !important}
+  .shell{display:block}
+  .stage{display:block}
+  .scroll{overflow:visible; padding:0; background:#fff}
+  #cards{padding:0}
+  .b{display:none !important}
+  .c{margin:1mm; box-shadow:none; border-color:var(--brand) !important}
+  .miss{border-color:var(--brand) !important; border-style:solid !important}
+  *{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title">
+    مولّد البطاقات
+    <small>بطاقات مصورة للأطفال</small>
+  </div>
+  <div class="grow"></div>
+  <button class="btn btn-line" id="btnPrint">طباعة</button>
+  <button class="btn btn-primary" id="go">توليد</button>
+</div>
+
+<div class="shell">
+
+  <aside class="side">
+
+    <div class="group">
+      <div class="group-title">المقاس والخط</div>
+      <div class="row"><label>العرض (سم)</label><input type="number" id="w" value="6" step=".5" min="2"></div>
+      <div class="row"><label>الارتفاع</label><input type="number" id="h" value="8" step=".5" min="2"></div>
+      <div class="row"><label>حجم النص</label><input type="number" id="f" value="20" min="8" max="72"></div>
+      <div class="row"><label>مكان النص</label>
+        <select id="tp"><option value="2">أسفل</option><option value="-1">أعلى</option></select>
+      </div>
+      <div class="row"><label>الخط</label>
+        <select id="ff">
+          <option>Tajawal</option><option>Cairo</option><option>Amiri</option>
+          <option>Tahoma</option><option>Arial</option>
+        </select>
+      </div>
+      <div class="preview"><div class="box" id="sizeBox">6×8</div></div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">الهوية البصرية</div>
+      <div class="row"><label>لون الهوية</label><input type="color" id="brand" value="#1565c0"></div>
+      <div class="row"><label>الخلفية</label><input type="color" id="bg" value="#ffffff"></div>
+      <div class="row"><label>لون النص</label><input type="color" id="tc" value="#111111"></div>
+      <div class="row"><label>اسم الجهة</label><input id="org" placeholder="اختياري"></div>
+      <div class="row"><label>اللوغو</label><input type="file" id="logo" accept="image/*"></div>
+      <div class="row"><label>حجم اللوغو</label><input type="number" id="ls" value="12" min="4" max="40"></div>
+      <div class="row"><label>مكان اللوغو</label>
+        <select id="lp"><option value="right">أعلى اليمين</option><option value="left">أعلى اليسار</option></select>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">مصدر الصور</div>
+      <div class="row"><label>المصدر</label>
+        <select id="src">
+          <option value="wiki">ويكيبيديا + ARASAAC</option>
+          <option value="px">Pexels (بمفتاح)</option>
+        </select>
+      </div>
+      <div class="row"><label>مفتاح Pexels</label><input id="key" type="password" placeholder="اختياري"></div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">إضافة سريعة</div>
+      <div class="row"><input id="add" placeholder="كلمات مفصولة بفاصلة"></div>
+      <button class="btn btn-soft" id="addb" style="width:100%">إضافة البطاقات</button>
+    </div>
+
+  </aside>
+
+  <main class="stage">
+    <div class="toolbar">
+      <select id="cat"></select>
+      <span class="chip" id="st">جاهز</span>
+      <div class="grow"></div>
+      <span class="chip" id="missChip" style="display:none">بلا صورة: <b id="missN">0</b></span>
+    </div>
+    <div class="scroll">
+      <div id="cards"></div>
+      <div class="empty" id="empty">
+        <div class="mark">+</div>
+        <p>اختر تصنيفاً من الأعلى ثم اضغط «توليد» لإنشاء البطاقات المصورة.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="progress" id="progress">
+  <span class="lbl" id="progLbl">جارٍ التوليد</span>
+  <div class="bar"><i id="progBar"></i></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="sheet" id="sheet">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <h2>الإعدادات</h2>
+      <button class="sheet-close" id="sheetClose">×</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab active" id="tabCards"><span class="glyph">▦</span>البطاقات</button>
+    <button class="tab" id="tabSettings"><span class="glyph">⚙</span>الإعدادات</button>
+    <button class="tab" id="tabPrint"><span class="glyph">⎙</span>طباعة</button>
+  </div>
+</div>
+
+<script>
+const toast=(m,t)=>{const e=document.createElement("div");e.className="toast"+(t==="warn"?" warn":t==="ok"?" ok":"");e.textContent=m;document.getElementById("toasts").append(e);setTimeout(()=>{e.style.opacity="0";e.style.transition=".25s";setTimeout(()=>e.remove(),260)},2600)};
+const D={"الحيوانات":"أسد،نمر،فيل،زرافة،قرد،دب،ذئب،ثعلب،غزال،حصان،حمار،بقرة،ثور،خروف،ماعز،جمل،كلب،قطة،أرنب،فأر،سنجاب،قنفذ،خفاش،كنغر،باندا،كوالا،فهد،ضبع،وحيد القرن،فرس النهر،حمار وحشي،تمساح،سلحفاة،أفعى،سحلية،ضفدع،سمكة،قرش،حوت،دلفين،أخطبوط،سلطعون،قنديل البحر،نجم البحر،فقمة،بطريق،دجاجة،ديك،صوص،بطة،إوزة،ديك رومي،حمامة،عصفور،ببغاء،بومة،نسر،صقر،غراب،طاووس،نعامة،بجعة،نحلة،فراشة،نملة،ذبابة،بعوضة،عنكبوت،دودة،حلزون،عقرب،جرادة،دعسوقة،خنزير،غوريلا،شمبانزي،حرباء،طائر الفلامنغو،هدهد،لقلق،قندس،راكون،أيل،جاموس،لاما،صرصور،دبور،روبيان","الفواكه":"تفاح،موز،برتقال،ليمون،يوسفي،عنب،فراولة،كرز،مشمش،خوخ،إجاص،بطيخ،شمام،أناناس،مانجو،كيوي،رمان،تين،تمر،جوافة،أفوكادو،جوز الهند،توت،برقوق،سفرجل،جريب فروت،زبيب،بابايا،صبار،توت أزرق،ليمون أخضر،توت العليق،كاكا،ليتشي،فاكهة التنين،إسكدنيا،دراق أملس،توت أسود","الخضروات":"طماطم،خيار،جزر،بطاطا،بصل،ثوم،خس،ملفوف،قرنبيط،بروكلي،باذنجان،كوسا،فلفل،فلفل حار،فاصولياء،بازلاء،ذرة،فطر،سبانخ،ملوخية،بقدونس،نعناع،فجل،شمندر،لفت،يقطين،بامية،زيتون،كرفس،أرضي شوكي،جرجير،زنجبيل،بطاطا حلوة،كراث،شبت،كزبرة،فول،حمص،عدس،هليون","المشروبات":"ماء،حليب،عصير،عصير برتقال،عصير تفاح،عصير ليمون،شاي،قهوة،كاكاو،مشروب غازي،مخفوق الحليب،لبن،حساء،ماء معدني","الملابس":"قميص،بنطال،فستان،تنورة،بلوزة،سترة،معطف،كنزة،بيجاما،جوارب،حذاء،صندل،جزمة،شبشب،قبعة،وشاح،قفازات،حزام،ربطة عنق،حجاب،شورت،ملابس داخلية،ملابس السباحة،مريلة،حقيبة،نظارة،ساعة يد،خاتم،عقد،مظلة،ثوب،عباءة،طربوش،خوذة،سوار،حلق،محفظة","جسم الإنسان":"رأس،شعر،وجه،جبين،حاجب،رموش،عين،أنف،أذن،خد،فم،شفاه،أسنان،لسان،ذقن،رقبة،كتف،ذراع،كوع،معصم،يد،إصبع،ظفر،صدر،بطن،ظهر،خصر،فخذ،ركبة،ساق،كاحل،قدم،قلب،رئة،معدة،دماغ،عظم،دم،جلد،كلية","الحواس الخمس":"البصر،السمع،الشم،التذوق،اللمس","المشاعر":"سعيد،حزين،غاضب،خائف،متفاجئ،متعب،نعسان،جائع،عطشان،مريض،خجول،قلق،هادئ،متحمس،ملل،فخور،محرج،غيور،حب،ألم،يبكي،يضحك،حار،بردان،مرتبك،وحيد","الأشكال":"دائرة،مربع،مثلث،مستطيل،نجمة،قلب،معين،بيضوي،هلال،سداسي،خماسي،شبه منحرف،مكعب،كرة،أسطوانة،مخروط،هرم،خط،سهم","المهن":"طبيب،ممرض،طبيب أسنان،صيدلي،معلم،مهندس،شرطي،رجل إطفاء،جندي،طيار،مضيفة،سائق،فلاح،صياد،خباز،طباخ،جزار،نجار،حداد،بناء،دهان،كهربائي،سباك،ميكانيكي،خياط،حلاق،بائع،نادل،عامل نظافة،ساعي البريد،محامي،قاضي،صحفي،مصور،رسام،مغني،عالم،رائد فضاء،بستاني،طبيب بيطري،مبرمج،لاعب كرة القدم،سباح،أمين المكتبة،رجل أعمال،مزين،صائغ،منقذ،ممثل،مذيع،حارس،مسعف","وسائل النقل":"سيارة،سيارة شرطة،سيارة إسعاف،سيارة إطفاء،سيارة أجرة،حافلة،حافلة المدرسة،شاحنة،جرار،جرافة،رافعة،دراجة،دراجة نارية،سكوتر،قطار،مترو،ترام،طائرة،مروحية،صاروخ،منطاد،سفينة،قارب،غواصة،عربة،كرسي متحرك،شاحنة قمامة،قطار سريع،عربة أطفال،زلاجة،تلفريك،يخت،خلاطة إسمنت","أدوات المنزل":"سرير،وسادة،بطانية،خزانة،طاولة،كرسي،أريكة،سجادة،ستارة،باب،نافذة،مفتاح،قفل،مرآة،ساعة،مصباح،مزهرية،رف،درج،سلم،مكنسة،ممسحة،دلو،سلة المهملات،صابون،منشفة،فرشاة أسنان،معجون أسنان،مشط،شامبو،إسفنجة،مرحاض،مغسلة،حوض الاستحمام،مقص،مطرقة،مفك،إبرة،شمعة،صندوق،مسمار،منشار،كماشة،حبل،فرشاة،ميزان حرارة،مظلة شمسية،علاقة ملابس","أدوات المطبخ":"صحن،كأس،فنجان،ملعقة،شوكة،سكين،طنجرة،مقلاة،إبريق،غلاية،وعاء،صينية،مصفاة،مبشرة،لوح التقطيع،مغرفة،قمع،ميزان،فتاحة علب،رضاعة،مريلة المطبخ،منديل،زجاجة،علبة،فرن،موقد","أدوات المدرسة":"قلم،قلم رصاص،ممحاة،مبراة،مسطرة،دفتر،كتاب،حقيبة مدرسية،مقلمة،ألوان،أقلام تلوين،فرشاة رسم،ورق،غراء،مقص،دباسة،آلة حاسبة،سبورة،طبشور،خريطة،مجسم الكرة الأرضية،مقعد دراسي،فرجار،لوحة","الطبيعة والطقس":"شمس،قمر،نجوم،سماء،غيمة،مطر،ثلج،برد،رياح،عاصفة،برق،رعد،ضباب،قوس قزح،جبل،تل،وادي،نهر،بحر،بحيرة،شلال،شاطئ،جزيرة،صحراء،غابة،شجرة،نخلة،زهرة،وردة،عشب،ورقة شجر،صخرة،رمل،تراب،نار،بركان،فيضان،حقل","فصول السنة":"الربيع،الصيف،الخريف،الشتاء","الأماكن العامة":"بيت،مدرسة،روضة،جامعة،مستشفى،صيدلية،عيادة،مسجد،كنيسة،سوق،متجر،مخبز،مطعم،مقهى،بنك،مكتب البريد،مركز الشرطة،مركز الإطفاء،مكتبة،متحف،حديقة،حديقة الحيوان،ملعب،مسبح،سينما،مسرح،مطار،محطة القطار،موقف الحافلة،فندق،مزرعة،مصنع،شارع،جسر","الأجهزة الكهربائية":"تلفاز،ثلاجة،غسالة،جلاية،ميكروويف،خلاط،عصارة،محمصة،مكواة،مكنسة كهربائية،مروحة،مكيف،مدفأة،مجفف الشعر،حاسوب،حاسوب محمول،لوحي،هاتف،طابعة،كاميرا،مذياع،سماعات،شاحن،مصباح يدوي،آلة الخياطة","الأفعال اليومية":"يأكل،يشرب،ينام،يستيقظ،يغسل يديه،يستحم،ينظف أسنانه،يمشط شعره،يلبس،يخلع،يمشي،يركض،يقفز،يجلس،يقف،يقرأ،يكتب،يرسم،يلون،يلعب،يسمع،ينظر،يتكلم،يغني،يرقص،يسبح،يطبخ،يكنس،يصلي،يفتح،يغلق،يعطي،يأخذ،يرمي،يمسك،يدفع،يسحب،يقص،يساعد،يعانق","الاتجاهات":"فوق،تحت،يمين،يسار،أمام،خلف،داخل،خارج،بين،بجانب،قريب،بعيد،وسط،شمال،جنوب،شرق،غرب","الفضاء والكواكب":"الشمس،القمر،عطارد،الزهرة،الأرض،المريخ،المشتري،زحل،أورانوس،نبتون،بلوتو،كوكب،نجمة،مذنب،نيزك،مجرة،صاروخ،مكوك فضائي،رائد فضاء،قمر صناعي،تلسكوب،محطة فضائية"};
+const M={"الحيوانات|أسد":"Lion","الحيوانات|نمر":"Tiger","الحيوانات|فيل":"Elephant","الحيوانات|زرافة":"Giraffe","الحيوانات|قرد":"Monkey","الحيوانات|دب":"Bear","الحيوانات|ذئب":"Wolf","الحيوانات|ثعلب":"Red fox","الحيوانات|غزال":"Gazelle","الحيوانات|حصان":"Horse","الحيوانات|حمار":"Donkey","الحيوانات|بقرة":"Cattle","الحيوانات|ثور":"Bull","الحيوانات|خروف":"Sheep","الحيوانات|ماعز":"Goat","الحيوانات|جمل":"Camel","الحيوانات|كلب":"Dog","الحيوانات|قطة":"Cat","الحيوانات|أرنب":"Rabbit","الحيوانات|فأر":"Mouse","الحيوانات|سنجاب":"Squirrel","الحيوانات|قنفذ":"Hedgehog","الحيوانات|خفاش":"Bat","الحيوانات|كنغر":"Kangaroo","الحيوانات|باندا":"Giant panda","الحيوانات|كوالا":"Koala","الحيوانات|فهد":"Cheetah","الحيوانات|ضبع":"Hyena","الحيوانات|وحيد القرن":"Rhinoceros","الحيوانات|فرس النهر":"Hippopotamus","الحيوانات|حمار وحشي":"Zebra","الحيوانات|تمساح":"Crocodile","الحيوانات|سلحفاة":"Turtle","الحيوانات|أفعى":"Snake","الحيوانات|سحلية":"Lizard","الحيوانات|ضفدع":"Frog","الحيوانات|سمكة":"Fish","الحيوانات|قرش":"Shark","الحيوانات|حوت":"Whale","الحيوانات|دلفين":"Dolphin","الحيوانات|أخطبوط":"Octopus","الحيوانات|سلطعون":"Crab","الحيوانات|قنديل البحر":"Jellyfish","الحيوانات|نجم البحر":"Starfish","الحيوانات|فقمة":"Pinniped","الحيوانات|بطريق":"Penguin","الحيوانات|دجاجة":"Chicken","الحيوانات|ديك":"Rooster","الحيوانات|صوص":"Chicks","الحيوانات|بطة":"Duck","الحيوانات|إوزة":"Goose","الحيوانات|ديك رومي":"Turkey (bird)","الحيوانات|حمامة":"Columbidae","الحيوانات|عصفور":"Sparrow","الحيوانات|ببغاء":"Parrot","الحيوانات|بومة":"Owl","الحيوانات|نسر":"Eagle","الحيوانات|صقر":"Falcon","الحيوانات|غراب":"Crow","الحيوانات|طاووس":"Peafowl","الحيوانات|نعامة":"Common ostrich","الحيوانات|بجعة":"Swan","الحيوانات|نحلة":"Bee","الحيوانات|فراشة":"Butterfly","الحيوانات|نملة":"Ant","الحيوانات|ذبابة":"Housefly","الحيوانات|بعوضة":"Mosquito","الحيوانات|عنكبوت":"Spider","الحيوانات|دودة":"Earthworm","الحيوانات|حلزون":"Snail","الحيوانات|عقرب":"Scorpion","الحيوانات|جرادة":"Locust","الحيوانات|دعسوقة":"Coccinellidae","الفواكه|تفاح":"Apple","الفواكه|موز":"Banana","الفواكه|برتقال":"Orange (fruit)","الفواكه|ليمون":"Lemon","الفواكه|يوسفي":"Mandarin orange","الفواكه|عنب":"Grape","الفواكه|فراولة":"Strawberry","الفواكه|كرز":"Cherry","الفواكه|مشمش":"Apricot","الفواكه|خوخ":"Peach","الفواكه|إجاص":"Pear","الفواكه|بطيخ":"Watermelon","الفواكه|شمام":"Cantaloupe","الفواكه|أناناس":"Pineapple","الفواكه|مانجو":"Mango","الفواكه|كيوي":"Kiwifruit","الفواكه|رمان":"Pomegranate","الفواكه|تين":"Fig","الفواكه|تمر":"Date palm","الفواكه|جوافة":"Guava","الفواكه|أفوكادو":"Avocado","الفواكه|جوز الهند":"Coconut","الفواكه|توت":"Mulberry","الفواكه|برقوق":"Plum","الفواكه|سفرجل":"Quince","الفواكه|جريب فروت":"Grapefruit","الفواكه|زبيب":"Raisin","الفواكه|بابايا":"Papaya","الفواكه|صبار":"Opuntia ficus-indica","الفواكه|توت أزرق":"Blueberry","الخضروات|طماطم":"Tomato","الخضروات|خيار":"Cucumber","الخضروات|جزر":"Carrot","الخضروات|بطاطا":"Potato","الخضروات|بصل":"Onion","الخضروات|ثوم":"Garlic","الخضروات|خس":"Lettuce","الخضروات|ملفوف":"Cabbage","الخضروات|قرنبيط":"Cauliflower","الخضروات|بروكلي":"Broccoli","الخضروات|باذنجان":"Eggplant","الخضروات|كوسا":"Zucchini","الخضروات|فلفل":"Bell pepper","الخضروات|فلفل حار":"Chili pepper","الخضروات|فاصولياء":"Green bean","الخضروات|بازلاء":"Pea","الخضروات|ذرة":"Maize","الخضروات|فطر":"Mushroom","الخضروات|سبانخ":"Spinach","الخضروات|ملوخية":"Corchorus olitorius","الخضروات|بقدونس":"Parsley","الخضروات|نعناع":"Mentha","الخضروات|فجل":"Radish","الخضروات|شمندر":"Beetroot","الخضروات|لفت":"Turnip","الخضروات|يقطين":"Pumpkin","الخضروات|بامية":"Okra","الخضروات|زيتون":"Olive","الخضروات|كرفس":"Celery","الخضروات|أرضي شوكي":"Artichoke","الخضروات|جرجير":"Eruca vesicaria","الخضروات|زنجبيل":"Ginger","المشروبات|ماء":"Water","المشروبات|حليب":"Milk","المشروبات|عصير":"Juice","المشروبات|عصير برتقال":"Orange juice","المشروبات|عصير تفاح":"Apple juice","المشروبات|عصير ليمون":"Lemonade","المشروبات|شاي":"Tea","المشروبات|قهوة":"Coffee","المشروبات|كاكاو":"Hot chocolate","المشروبات|مشروب غازي":"Soft drink","المشروبات|مخفوق الحليب":"Milkshake","المشروبات|لبن":"Ayran","المشروبات|حساء":"Soup","المشروبات|ماء معدني":"Mineral water","الملابس|قميص":"Shirt","الملابس|بنطال":"Trousers","الملابس|فستان":"Dress","الملابس|تنورة":"Skirt","الملابس|بلوزة":"Blouse","الملابس|سترة":"Jacket","الملابس|معطف":"Overcoat","الملابس|كنزة":"Sweater","الملابس|بيجاما":"Pajamas","الملابس|جوارب":"Sock","الملابس|حذاء":"Shoe","الملابس|صندل":"Sandal","الملابس|جزمة":"Boot","الملابس|شبشب":"Slipper","الملابس|قبعة":"Hat","الملابس|وشاح":"Scarf","الملابس|قفازات":"Glove","الملابس|حزام":"Belt (clothing)","الملابس|ربطة عنق":"Necktie","الملابس|حجاب":"Hijab","الملابس|شورت":"Shorts","الملابس|ملابس داخلية":"Undergarment","الملابس|ملابس السباحة":"Swimsuit","الملابس|مريلة":"Apron","الملابس|حقيبة":"Handbag","الملابس|نظارة":"Glasses","الملابس|ساعة يد":"Watch","الملابس|خاتم":"Ring (jewellery)","الملابس|عقد":"Necklace","الملابس|مظلة":"Umbrella","جسم الإنسان|رأس":"Human head","جسم الإنسان|شعر":"Hair","جسم الإنسان|وجه":"Face","جسم الإنسان|جبين":"Forehead","جسم الإنسان|حاجب":"Eyebrow","جسم الإنسان|رموش":"Eyelash","جسم الإنسان|عين":"Human eye","جسم الإنسان|أنف":"Human nose","جسم الإنسان|أذن":"Ear","جسم الإنسان|خد":"Cheek","جسم الإنسان|فم":"Human mouth","جسم الإنسان|شفاه":"Lip","جسم الإنسان|أسنان":"Human tooth","جسم الإنسان|لسان":"Tongue","جسم الإنسان|ذقن":"Chin","جسم الإنسان|رقبة":"Neck","جسم الإنسان|كتف":"Shoulder","جسم الإنسان|ذراع":"Arm","جسم الإنسان|كوع":"Elbow","جسم الإنسان|معصم":"Wrist","جسم الإنسان|يد":"Hand","جسم الإنسان|إصبع":"Finger","جسم الإنسان|ظفر":"Nail (anatomy)","جسم الإنسان|صدر":"Thorax","جسم الإنسان|بطن":"Abdomen","جسم الإنسان|ظهر":"Human back","جسم الإنسان|خصر":"Waist","جسم الإنسان|فخذ":"Thigh","جسم الإنسان|ركبة":"Knee","جسم الإنسان|ساق":"Human leg","جسم الإنسان|كاحل":"Ankle","جسم الإنسان|قدم":"Foot","جسم الإنسان|قلب":"Heart","جسم الإنسان|رئة":"Lung","جسم الإنسان|معدة":"Stomach","جسم الإنسان|دماغ":"Human brain","جسم الإنسان|عظم":"Bone","جسم الإنسان|دم":"Blood","جسم الإنسان|جلد":"Human skin","جسم الإنسان|كلية":"Kidney","الحواس الخمس|البصر":"see","الحواس الخمس|السمع":"hear","الحواس الخمس|الشم":"smell","الحواس الخمس|التذوق":"taste","الحواس الخمس|اللمس":"touch","المشاعر|سعيد":"happy","المشاعر|حزين":"sad","المشاعر|غاضب":"angry","المشاعر|خائف":"scared","المشاعر|متفاجئ":"surprised","المشاعر|متعب":"tired","المشاعر|نعسان":"sleepy","المشاعر|جائع":"hungry","المشاعر|عطشان":"thirsty","المشاعر|مريض":"sick","المشاعر|خجول":"shy","المشاعر|قلق":"worried","المشاعر|هادئ":"calm","المشاعر|متحمس":"excited","المشاعر|ملل":"bored","المشاعر|فخور":"proud","المشاعر|محرج":"embarrassed","المشاعر|غيور":"jealous","المشاعر|حب":"love","المشاعر|ألم":"pain","المشاعر|يبكي":"cry","المشاعر|يضحك":"laugh","المشاعر|حار":"hot","المشاعر|بردان":"cold","المشاعر|مرتبك":"confused","المشاعر|وحيد":"alone","الأشكال|دائرة":"circle","الأشكال|مربع":"square","الأشكال|مثلث":"triangle","الأشكال|مستطيل":"rectangle","الأشكال|نجمة":"star","الأشكال|قلب":"heart","الأشكال|معين":"rhombus","الأشكال|بيضوي":"oval","الأشكال|هلال":"crescent","الأشكال|سداسي":"hexagon","الأشكال|خماسي":"pentagon","الأشكال|شبه منحرف":"trapezoid","الأشكال|مكعب":"cube","الأشكال|كرة":"sphere","الأشكال|أسطوانة":"cylinder","الأشكال|مخروط":"cone","الأشكال|هرم":"pyramid","الأشكال|خط":"line","الأشكال|سهم":"arrow","المهن|طبيب":"Physician","المهن|ممرض":"Nursing","المهن|طبيب أسنان":"Dentist","المهن|صيدلي":"Pharmacist","المهن|معلم":"Teacher","المهن|مهندس":"Engineer","المهن|شرطي":"Police officer","المهن|رجل إطفاء":"Firefighter","المهن|جندي":"Soldier","المهن|طيار":"Aircraft pilot","المهن|مضيفة":"Flight attendant","المهن|سائق":"Chauffeur","المهن|فلاح":"Farmer","المهن|صياد":"Fisherman","المهن|خباز":"Baker","المهن|طباخ":"Chef","المهن|جزار":"Butcher","المهن|نجار":"Carpenter","المهن|حداد":"Blacksmith","المهن|بناء":"Bricklayer","المهن|دهان":"House painter and decorator","المهن|كهربائي":"Electrician","المهن|سباك":"Plumber","المهن|ميكانيكي":"Auto mechanic","المهن|خياط":"Tailor","المهن|حلاق":"Barber","المهن|بائع":"Salesperson","المهن|نادل":"Waiting staff","المهن|عامل نظافة":"Street sweeper","المهن|ساعي البريد":"Mail carrier","المهن|محامي":"Lawyer","المهن|قاضي":"Judge","المهن|صحفي":"Journalist","المهن|مصور":"Photographer","المهن|رسام":"Painting","المهن|مغني":"Singing","المهن|عالم":"Scientist","المهن|رائد فضاء":"Astronaut","المهن|بستاني":"Gardener","المهن|طبيب بيطري":"Veterinarian","المهن|مبرمج":"Programmer","المهن|لاعب كرة القدم":"Association football","المهن|سباح":"Swimming (sport)","المهن|أمين المكتبة":"Librarian","وسائل النقل|سيارة":"Car","وسائل النقل|سيارة شرطة":"Police car","وسائل النقل|سيارة إسعاف":"Ambulance","وسائل النقل|سيارة إطفاء":"Fire engine","وسائل النقل|سيارة أجرة":"Taxi","وسائل النقل|حافلة":"Bus","وسائل النقل|حافلة المدرسة":"School bus","وسائل النقل|شاحنة":"Truck","وسائل النقل|جرار":"Tractor","وسائل النقل|جرافة":"Bulldozer","وسائل النقل|رافعة":"Crane (machine)","وسائل النقل|دراجة":"Bicycle","وسائل النقل|دراجة نارية":"Motorcycle","وسائل النقل|سكوتر":"Scooter (motorcycle)","وسائل النقل|قطار":"Train","وسائل النقل|مترو":"Rapid transit","وسائل النقل|ترام":"Tram","وسائل النقل|طائرة":"Airplane","وسائل النقل|مروحية":"Helicopter","وسائل النقل|صاروخ":"Rocket","وسائل النقل|منطاد":"Hot air balloon","وسائل النقل|سفينة":"Ship","وسائل النقل|قارب":"Boat","وسائل النقل|غواصة":"Submarine","وسائل النقل|عربة":"Cart","وسائل النقل|كرسي متحرك":"Wheelchair","أدوات المنزل|سرير":"Bed","أدوات المنزل|وسادة":"Pillow","أدوات المنزل|بطانية":"Blanket","أدوات المنزل|خزانة":"Wardrobe","أدوات المنزل|طاولة":"Table (furniture)","أدوات المنزل|كرسي":"Chair","أدوات المنزل|أريكة":"Couch","أدوات المنزل|سجادة":"Carpet","أدوات المنزل|ستارة":"Curtain","أدوات المنزل|باب":"Door","أدوات المنزل|نافذة":"Window","أدوات المنزل|مفتاح":"Key (lock)","أدوات المنزل|قفل":"Padlock","أدوات المنزل|مرآة":"Mirror","أدوات المنزل|ساعة":"Clock","أدوات المنزل|مصباح":"Light fixture","أدوات المنزل|مزهرية":"Vase","أدوات المنزل|رف":"Shelf (storage)","أدوات المنزل|درج":"Stairs","أدوات المنزل|سلم":"Ladder","أدوات المنزل|مكنسة":"Broom","أدوات المنزل|ممسحة":"Mop","أدوات المنزل|دلو":"Bucket","أدوات المنزل|سلة المهملات":"Waste container","أدوات المنزل|صابون":"Soap","أدوات المنزل|منشفة":"Towel","أدوات المنزل|فرشاة أسنان":"Toothbrush","أدوات المنزل|معجون أسنان":"Toothpaste","أدوات المنزل|مشط":"Comb","أدوات المنزل|شامبو":"Shampoo","أدوات المنزل|إسفنجة":"Sponge (tool)","أدوات المنزل|مرحاض":"Toilet","أدوات المنزل|مغسلة":"Sink","أدوات المنزل|حوض الاستحمام":"Bathtub","أدوات المنزل|مقص":"Scissors","أدوات المنزل|مطرقة":"Hammer","أدوات المنزل|مفك":"Screwdriver","أدوات المنزل|إبرة":"Sewing needle","أدوات المنزل|شمعة":"Candle","أدوات المنزل|صندوق":"Box","أدوات المطبخ|صحن":"Plate (dishware)","أدوات المطبخ|كأس":"Drinking glass","أدوات المطبخ|فنجان":"Teacup","أدوات المطبخ|ملعقة":"Spoon","أدوات المطبخ|شوكة":"Fork","أدوات المطبخ|سكين":"Kitchen knife","أدوات المطبخ|طنجرة":"Cooking pot","أدوات المطبخ|مقلاة":"Frying pan","أدوات المطبخ|إبريق":"Pitcher","أدوات المطبخ|غلاية":"Kettle","أدوات المطبخ|وعاء":"Bowl","أدوات المطبخ|صينية":"Tray","أدوات المطبخ|مصفاة":"Colander","أدوات المطبخ|مبشرة":"Grater","أدوات المطبخ|لوح التقطيع":"Cutting board","أدوات المطبخ|مغرفة":"Ladle","أدوات المطبخ|قمع":"Funnel","أدوات المطبخ|ميزان":"Weighing scale","أدوات المطبخ|فتاحة علب":"Can opener","أدوات المطبخ|رضاعة":"Baby bottle","أدوات المطبخ|مريلة المطبخ":"Apron","أدوات المطبخ|منديل":"Napkin","أدوات المطبخ|زجاجة":"Bottle","أدوات المطبخ|علبة":"Tin can","أدوات المطبخ|فرن":"Oven","أدوات المطبخ|موقد":"Kitchen stove","أدوات المدرسة|قلم":"Pen","أدوات المدرسة|قلم رصاص":"Pencil","أدوات المدرسة|ممحاة":"Eraser","أدوات المدرسة|مبراة":"Pencil sharpener","أدوات المدرسة|مسطرة":"Ruler","أدوات المدرسة|دفتر":"Notebook","أدوات المدرسة|كتاب":"Book","أدوات المدرسة|حقيبة مدرسية":"Backpack","أدوات المدرسة|مقلمة":"Pencil case","أدوات المدرسة|ألوان":"Paint","أدوات المدرسة|أقلام تلوين":"Colored pencil","أدوات المدرسة|فرشاة رسم":"Paintbrush","أدوات المدرسة|ورق":"Paper","أدوات المدرسة|غراء":"Adhesive","أدوات المدرسة|مقص":"Scissors","أدوات المدرسة|دباسة":"Stapler","أدوات المدرسة|آلة حاسبة":"Calculator","أدوات المدرسة|سبورة":"Blackboard","أدوات المدرسة|طبشور":"Chalk","أدوات المدرسة|خريطة":"Map","أدوات المدرسة|مجسم الكرة الأرضية":"Globe","أدوات المدرسة|مقعد دراسي":"Desk","أدوات المدرسة|فرجار":"Compass (drawing tool)","أدوات المدرسة|لوحة":"Painting","الطبيعة والطقس|شمس":"Sun","الطبيعة والطقس|قمر":"Moon","الطبيعة والطقس|نجوم":"Star","الطبيعة والطقس|سماء":"Sky","الطبيعة والطقس|غيمة":"Cloud","الطبيعة والطقس|مطر":"Rain","الطبيعة والطقس|ثلج":"Snow","الطبيعة والطقس|برد":"Hail","الطبيعة والطقس|رياح":"Wind","الطبيعة والطقس|عاصفة":"Storm","الطبيعة والطقس|برق":"Lightning","الطبيعة والطقس|رعد":"Thunderstorm","الطبيعة والطقس|ضباب":"Fog","الطبيعة والطقس|قوس قزح":"Rainbow","الطبيعة والطقس|جبل":"Mountain","الطبيعة والطقس|تل":"Hill","الطبيعة والطقس|وادي":"Valley","الطبيعة والطقس|نهر":"River","الطبيعة والطقس|بحر":"Sea","الطبيعة والطقس|بحيرة":"Lake","الطبيعة والطقس|شلال":"Waterfall","الطبيعة والطقس|شاطئ":"Beach","الطبيعة والطقس|جزيرة":"Island","الطبيعة والطقس|صحراء":"Desert","الطبيعة والطقس|غابة":"Forest","الطبيعة والطقس|شجرة":"Tree","الطبيعة والطقس|نخلة":"Arecaceae","الطبيعة والطقس|زهرة":"Flower","الطبيعة والطقس|وردة":"Rose","الطبيعة والطقس|عشب":"Grass","الطبيعة والطقس|ورقة شجر":"Leaf","الطبيعة والطقس|صخرة":"Rock (geology)","الطبيعة والطقس|رمل":"Sand","الطبيعة والطقس|تراب":"Soil","الطبيعة والطقس|نار":"Fire","الطبيعة والطقس|بركان":"Volcano","الطبيعة والطقس|فيضان":"Flood","الطبيعة والطقس|حقل":"Field (agriculture)","فصول السنة|الربيع":"Spring (season)","فصول السنة|الصيف":"Summer","فصول السنة|الخريف":"Autumn","فصول السنة|الشتاء":"Winter","الأماكن العامة|بيت":"House","الأماكن العامة|مدرسة":"School","الأماكن العامة|روضة":"Kindergarten","الأماكن العامة|جامعة":"University","الأماكن العامة|مستشفى":"Hospital","الأماكن العامة|صيدلية":"Pharmacy","الأماكن العامة|عيادة":"Clinic","الأماكن العامة|مسجد":"Mosque","الأماكن العامة|كنيسة":"Church (building)","الأماكن العامة|سوق":"Marketplace","الأماكن العامة|متجر":"Retail","الأماكن العامة|مخبز":"Bakery","الأماكن العامة|مطعم":"Restaurant","الأماكن العامة|مقهى":"Coffeehouse","الأماكن العامة|بنك":"Bank","الأماكن العامة|مكتب البريد":"Post office","الأماكن العامة|مركز الشرطة":"Police station","الأماكن العامة|مركز الإطفاء":"Fire station","الأماكن العامة|مكتبة":"Library","الأماكن العامة|متحف":"Museum","الأماكن العامة|حديقة":"Park","الأماكن العامة|حديقة الحيوان":"Zoo","الأماكن العامة|ملعب":"Playground","الأماكن العامة|مسبح":"Swimming pool","الأماكن العامة|سينما":"Movie theater","الأماكن العامة|مسرح":"Theater (structure)","الأماكن العامة|مطار":"Airport","الأماكن العامة|محطة القطار":"Train station","الأماكن العامة|موقف الحافلة":"Bus stop","الأماكن العامة|فندق":"Hotel","الأماكن العامة|مزرعة":"Farm","الأماكن العامة|مصنع":"Factory","الأماكن العامة|شارع":"Street","الأماكن العامة|جسر":"Bridge","الأجهزة الكهربائية|تلفاز":"Television set","الأجهزة الكهربائية|ثلاجة":"Refrigerator","الأجهزة الكهربائية|غسالة":"Washing machine","الأجهزة الكهربائية|جلاية":"Dishwasher","الأجهزة الكهربائية|ميكروويف":"Microwave oven","الأجهزة الكهربائية|خلاط":"Blender","الأجهزة الكهربائية|عصارة":"Juicer","الأجهزة الكهربائية|محمصة":"Toaster","الأجهزة الكهربائية|مكواة":"Clothes iron","الأجهزة الكهربائية|مكنسة كهربائية":"Vacuum cleaner","الأجهزة الكهربائية|مروحة":"Fan (machine)","الأجهزة الكهربائية|مكيف":"Air conditioning","الأجهزة الكهربائية|مدفأة":"Space heater","الأجهزة الكهربائية|مجفف الشعر":"Hair dryer","الأجهزة الكهربائية|حاسوب":"Desktop computer","الأجهزة الكهربائية|حاسوب محمول":"Laptop","الأجهزة الكهربائية|لوحي":"Tablet computer","الأجهزة الكهربائية|هاتف":"Telephone","الأجهزة الكهربائية|طابعة":"Printer (computing)","الأجهزة الكهربائية|كاميرا":"Camera","الأجهزة الكهربائية|مذياع":"Radio receiver","الأجهزة الكهربائية|سماعات":"Headphones","الأجهزة الكهربائية|شاحن":"Battery charger","الأجهزة الكهربائية|مصباح يدوي":"Flashlight","الأجهزة الكهربائية|آلة الخياطة":"Sewing machine","الأفعال اليومية|يأكل":"eat","الأفعال اليومية|يشرب":"drink","الأفعال اليومية|ينام":"sleep","الأفعال اليومية|يستيقظ":"wake up","الأفعال اليومية|يغسل يديه":"wash hands","الأفعال اليومية|يستحم":"shower","الأفعال اليومية|ينظف أسنانه":"brush teeth","الأفعال اليومية|يمشط شعره":"comb hair","الأفعال اليومية|يلبس":"get dressed","الأفعال اليومية|يخلع":"undress","الأفعال اليومية|يمشي":"walk","الأفعال اليومية|يركض":"run","الأفعال اليومية|يقفز":"jump","الأفعال اليومية|يجلس":"sit","الأفعال اليومية|يقف":"stand","الأفعال اليومية|يقرأ":"read","الأفعال اليومية|يكتب":"write","الأفعال اليومية|يرسم":"draw","الأفعال اليومية|يلون":"paint","الأفعال اليومية|يلعب":"play","الأفعال اليومية|يسمع":"listen","الأفعال اليومية|ينظر":"look","الأفعال اليومية|يتكلم":"talk","الأفعال اليومية|يغني":"sing","الأفعال اليومية|يرقص":"dance","الأفعال اليومية|يسبح":"swim","الأفعال اليومية|يطبخ":"cook","الأفعال اليومية|يكنس":"sweep","الأفعال اليومية|يصلي":"pray","الأفعال اليومية|يفتح":"open","الأفعال اليومية|يغلق":"close","الأفعال اليومية|يعطي":"give","الأفعال اليومية|يأخذ":"take","الأفعال اليومية|يرمي":"throw","الأفعال اليومية|يمسك":"catch","الأفعال اليومية|يدفع":"push","الأفعال اليومية|يسحب":"pull","الأفعال اليومية|يقص":"cut","الأفعال اليومية|يساعد":"help","الأفعال اليومية|يعانق":"hug","الاتجاهات|فوق":"above","الاتجاهات|تحت":"under","الاتجاهات|يمين":"right","الاتجاهات|يسار":"left","الاتجاهات|أمام":"in front","الاتجاهات|خلف":"behind","الاتجاهات|داخل":"inside","الاتجاهات|خارج":"outside","الاتجاهات|بين":"between","الاتجاهات|بجانب":"next to","الاتجاهات|قريب":"near","الاتجاهات|بعيد":"far","الاتجاهات|وسط":"middle","الاتجاهات|شمال":"north","الاتجاهات|جنوب":"south","الاتجاهات|شرق":"east","الاتجاهات|غرب":"west","الفضاء والكواكب|الشمس":"Sun","الفضاء والكواكب|القمر":"Moon","الفضاء والكواكب|عطارد":"Mercury (planet)","الفضاء والكواكب|الزهرة":"Venus","الفضاء والكواكب|الأرض":"Earth","الفضاء والكواكب|المريخ":"Mars","الفضاء والكواكب|المشتري":"Jupiter","الفضاء والكواكب|زحل":"Saturn","الفضاء والكواكب|أورانوس":"Uranus","الفضاء والكواكب|نبتون":"Neptune","الفضاء والكواكب|بلوتو":"Pluto","الفضاء والكواكب|كوكب":"Planet","الفضاء والكواكب|نجمة":"Star","الفضاء والكواكب|مذنب":"Comet","الفضاء والكواكب|نيزك":"Meteorite","الفضاء والكواكب|مجرة":"Galaxy","الفضاء والكواكب|صاروخ":"Rocket","الفضاء والكواكب|مكوك فضائي":"Space Shuttle","الفضاء والكواكب|رائد فضاء":"Astronaut","الفضاء والكواكب|قمر صناعي":"Satellite","الفضاء والكواكب|تلسكوب":"Telescope","الفضاء والكواكب|محطة فضائية":"Space station","الحيوانات|خنزير":"Pig","الحيوانات|غوريلا":"Gorilla","الحيوانات|شمبانزي":"Chimpanzee","الحيوانات|حرباء":"Chameleon","الحيوانات|طائر الفلامنغو":"Flamingo","الحيوانات|هدهد":"Hoopoe","الحيوانات|لقلق":"Stork","الحيوانات|قندس":"Beaver","الحيوانات|راكون":"Raccoon","الحيوانات|أيل":"Deer","الحيوانات|جاموس":"Water buffalo","الحيوانات|لاما":"Llama","الحيوانات|صرصور":"Cockroach","الحيوانات|دبور":"Wasp","الحيوانات|روبيان":"Shrimp","الفواكه|ليمون أخضر":"Lime (fruit)","الفواكه|توت العليق":"Raspberry","الفواكه|كاكا":"Persimmon","الفواكه|ليتشي":"Lychee","الفواكه|فاكهة التنين":"Pitaya","الفواكه|إسكدنيا":"Loquat","الفواكه|دراق أملس":"Nectarine","الفواكه|توت أسود":"Blackberry","الخضروات|بطاطا حلوة":"Sweet potato","الخضروات|كراث":"Leek","الخضروات|شبت":"Dill","الخضروات|كزبرة":"Coriander","الخضروات|فول":"Vicia faba","الخضروات|حمص":"Chickpea","الخضروات|عدس":"Lentil","الخضروات|هليون":"Asparagus","الملابس|ثوب":"Thawb","الملابس|عباءة":"Abaya","الملابس|طربوش":"Fez (hat)","الملابس|خوذة":"Helmet","الملابس|سوار":"Bracelet","الملابس|حلق":"Earring","الملابس|محفظة":"Wallet","وسائل النقل|شاحنة قمامة":"Garbage truck","وسائل النقل|قطار سريع":"High-speed rail","وسائل النقل|عربة أطفال":"Baby transport","وسائل النقل|زلاجة":"Sled","وسائل النقل|تلفريك":"Aerial tramway","وسائل النقل|يخت":"Yacht","وسائل النقل|خلاطة إسمنت":"Concrete mixer","أدوات المنزل|مسمار":"Nail (fastener)","أدوات المنزل|منشار":"Saw","أدوات المنزل|كماشة":"Pliers","أدوات المنزل|حبل":"Rope","أدوات المنزل|فرشاة":"Brush","أدوات المنزل|ميزان حرارة":"Thermometer","أدوات المنزل|مظلة شمسية":"Umbrella","أدوات المنزل|علاقة ملابس":"Clothes hanger","المهن|رجل أعمال":"Businessperson","المهن|مزين":"Hairdresser","المهن|صائغ":"Goldsmith","المهن|منقذ":"Lifeguard","المهن|ممثل":"Actor","المهن|مذيع":"News presenter","المهن|حارس":"Security guard","المهن|مسعف":"Paramedic"};
+const SYM=["الحواس الخمس","المشاعر","الأشكال","الأفعال اليومية","الاتجاهات"];
+const C="أحمر:#e53935،أزرق:#1e40ff،أصفر:#fdd835،أخضر:#2e7d32،برتقالي:#fb8c00،بنفسجي:#7b1fa2،وردي:#f48fb1،بني:#6d4c41،أسود:#000000،أبيض:#ffffff،رمادي:#9e9e9e،سماوي:#4fc3f7،كحلي:#0d1b5e،ذهبي:#d4af37،فضي:#c0c0c0،بيج:#e8d9b5،فيروزي:#1abc9c،زيتي:#708238،خمري:#800020،ليموني:#cddc39";
+const all=[];
+for(const k in D)D[k].split("،").forEach(w=>all.push({k,w}));
+C.split("،").forEach(s=>{const[w,col]=s.split(":");all.push({k:"الألوان",w,col})});
+for(let i=0;i<=100;i++)all.push({k:"الأرقام",w:String(i).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]),big:1});
+"أ أرنب،ب بطة،ت تفاح،ث ثعلب،ج جمل،ح حصان،خ خروف،د دجاجة،ذ ذئب،ر رمان،ز زرافة،س سمكة،ش شمس،ص صقر،ض ضفدع،ط طائرة،ظ ظرف،ع عنب،غ غزال،ف فيل،ق قرد،ك كلب،ل ليمون،م موز،ن نحلة،ه هلال،و وردة،ي يد".split("،").forEach(s=>{const[l,w]=s.split(" ");all.push({k:"الحروف",w:l+" : "+w,q:w,letter:l})});
+
+const $=id=>document.getElementById(id);
+$("cat").innerHTML=["كل الفئات",...new Set(all.map(x=>x.k))].map(k=>`<option>${k}</option>`).join("");
+const norm=s=>s.replace(/[\u064B-\u0652]/g,"").replace(/[أإآ]/g,"ا").replace(/^ال/,"");
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function api(u,o){for(let t=0;t<4;t++){try{const r=await fetch(u,o);if(r.ok)return await r.json();if(r.status===404)break}catch(e){}await sleep(1500*(t+1))}return null}
+const WP="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&pilimit=50&titles=";
+const thumbs={};
+async function prefetch(list){
+  const t=[...new Set(list.filter(x=>!SYM.includes(x.k)).map(en).filter(Boolean))];
+  for(let n=0;n<t.length;n+=50){
+    const part=t.slice(n,n+50),d=await api(WP+encodeURIComponent(part.join("|")));
+    if(!d?.query)continue;
+    const step=(a,v)=>(a||[]).find(m=>m.from===v)?.to||v;
+    const pg=Object.values(d.query.pages);
+    part.forEach(q=>{const f=step(d.query.redirects,step(d.query.normalized,q));const u=pg.find(p=>p.title===f)?.thumbnail?.source;if(u)thumbs[q]=u});
+  }
+}
+const EN_AR={};
+for(const key in M)EN_AR[key.split("|")[1]]??=M[key];
+EN_AR["ظرف"]="Envelope";EN_AR["صقر"]="Falcon";
+const en=x=>M[x.k+"|"+x.w]||(x.letter?EN_AR[x.q]:"");
+async function arasaac(q,lang){const a=await api(`https://api.arasaac.org/v1/pictograms/${lang}/search/${encodeURIComponent(q)}`);return (a||[]).slice(0,6).map(x=>`https://static.arasaac.org/pictograms/${x._id}/${x._id}_500.png`)}
+async function commons(q){const d=await api("https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=500&gsrsearch="+encodeURIComponent(q+" filetype:bitmap"));return Object.values(d?.query?.pages||{}).sort((a,b)=>a.index-b.index).map(p=>p.imageinfo?.[0].thumburl).filter(Boolean)}
+async function find(q,term,symbol){
+  const key=$("key").value.trim(),lang=term?"en":"ar";
+  if(!symbol&&$("src").value==="px"&&key){
+    const d=await api("https://api.pexels.com/v1/search?per_page=8&query="+encodeURIComponent(term||q),{headers:{Authorization:key}});
+    if(d?.photos?.length)return d.photos.map(p=>p.src.large);
+  }
+  const s=await arasaac(term||q,lang);
+  if(symbol&&s.length)return s;
+  return [...await commons((term||q).replace(/ \(.*\)/,"")),...s];
+}
+const saved=(()=>{try{return JSON.parse(localStorage.getItem("picks"))||{}}catch(e){return {}}})();
+const keep=(k,u)=>{if(u.startsWith("blob:"))return;saved[k]=u;try{localStorage.setItem("picks",JSON.stringify(saved))}catch(e){}};
+
+function card(x){
+  const c=document.createElement("div");c.className="c";
+  c.innerHTML=`<div class="b"><button title="حذف">×</button><button title="صورة من جهازي">↑</button><button title="بحث بكلمة أخرى">⌕</button></div><img class="logo"><div class="p"></div><div class="t" contenteditable></div><div class="o"></div>`;
+  const p=c.querySelector(".p"),[del,up,se]=c.querySelectorAll("button");
+  c.querySelector(".t").textContent=x.w;
+  if(logoURL)c.querySelector(".logo").src=logoURL;
+  c.querySelector(".o").textContent=$("org").value;
+  let urls=[],i=0,full=false;
+  const id=(x.k||"")+"|"+x.w,sy=SYM.includes(x.k);
+  const show=(u,save)=>{const m=new Image();m.onload=()=>{p.replaceChildren(m);c.classList.remove("miss");updateMiss()};m.onerror=()=>{urls=urls.filter(v=>v!==u);if(urls.length)show(urls[i=0]);else more()};m.src=u;if(save)keep(id,u)};
+  const fail=()=>{c.classList.add("miss");updateMiss()};
+  const more=async()=>{if(full)return fail();full=true;urls=[...new Set([...urls,...await find(x.q||x.w,en(x),sy)])];if(urls.length)show(urls[i=0]);else fail()};
+  del.onclick=()=>{c.remove();updateMiss()};
+  up.onclick=()=>{const f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=()=>f.files[0]&&show(URL.createObjectURL(f.files[0]));f.click()};
+  const load=async()=>{const u=saved[id]||(!sy&&$("src").value==="wiki"&&thumbs[en(x)]);if(u){urls=[u];show(u)}else await more()};
+  se.onclick=async()=>{const q=prompt("كلمة البحث (الإنجليزية أدق)",en(x)||x.w);if(!q)return;const r=await find(q,/[a-z]/i.test(q)?q:"",sy);if(r.length){urls=r;full=true;show(r[i=0],true)}else toast("لا توجد نتائج","warn")};
+  p.onclick=async()=>{if(!full){full=true;urls=[...new Set([...urls,...await find(x.q||x.w,en(x),sy)])]}if(urls.length>1)show(urls[i=(i+1)%urls.length],true)};
+
+  $("cards").append(c);
+  $("empty").style.display="none";
+  if(x.col){p.style.cssText=`background:${x.col};border:1px solid #999;border-radius:3mm`;return}
+  if(x.big){p.textContent=x.w;return}
+  return load;
+}
+function updateMiss(){
+  const n=document.querySelectorAll(".miss").length;
+  $("missN").textContent=n;
+  $("missChip").style.display=n?"inline-block":"none";
+}
+function size(){
+  const s=document.documentElement.style;
+  s.setProperty("--w",$("w").value+"cm");
+  s.setProperty("--h",$("h").value+"cm");
+  s.setProperty("--f",$("f").value+"px");
+  const w=parseFloat($("w").value)||6,h=parseFloat($("h").value)||8;
+  const k=Math.min(120/w,60/h,14);
+  const box=$("sizeBox");
+  box.style.width=(w*k)+"px";
+  box.style.height=(h*k)+"px";
+  box.textContent=w+"×"+h;
+}
+let logoURL="",jobsStop=false;
+function style(){
+  size();
+  const s=document.documentElement.style;
+  s.setProperty("--brand",$("brand").value);
+  s.setProperty("--bg",$("bg").value);
+  s.setProperty("--tc",$("tc").value);
+  s.setProperty("--ff",$("ff").value);
+  s.setProperty("--tp",$("tp").value);
+  s.setProperty("--ls",$("ls").value+"mm");
+  document.body.dataset.lp=$("lp").value;
+  document.querySelectorAll(".o").forEach(o=>o.textContent=$("org").value);
+}
+["w","h","f","ls","lp","org","brand","bg","tc","ff","tp"].forEach(id=>$(id).oninput=style);
+style();
+$("logo").onchange=()=>{
+  const f=$("logo").files[0];if(!f)return;
+  logoURL=URL.createObjectURL(f);
+  document.body.classList.add("haslogo");
+  document.querySelectorAll(".logo").forEach(l=>l.src=logoURL);
+};
+
+async function run(list){
+  jobsStop=false;
+  const jobs=list.map(card).filter(Boolean),n=jobs.length;
+  if(!n){toast("لا توجد بطاقات تحتاج جلب صور");return}
+  const prog=$("progress"),bar=$("progBar"),lbl=$("progLbl");
+  prog.classList.add("active");bar.style.width="0%";
+  if($("src").value==="wiki"){
+    lbl.textContent="تحضير الصور…";
+    await prefetch(list);
+  }
+  let done=0;
+  lbl.textContent=`0 / ${n}`;
+  await Promise.all([...Array(3)].map(async()=>{
+    while(jobs.length&&!jobsStop){
+      await jobs.shift()();
+      done++;
+      const pct=Math.round(done/n*100);
+      bar.style.width=pct+"%";
+      lbl.textContent=`${done} / ${n}`;
+      $("st").textContent=`${done}/${n}`;
+    }
+  }));
+  prog.classList.remove("active");
+  const total=document.querySelectorAll(".c").length;
+  const miss=document.querySelectorAll(".miss").length;
+  $("st").textContent=`${total} بطاقة`;
+  updateMiss();
+  if(!jobsStop)toast(`تم إنشاء ${total} بطاقة`+(miss?` — ${miss} بلا صورة`:""),"ok");
+}
+$("go").onclick=async()=>{
+  const btn=$("go");btn.disabled=true;
+  $("cards").innerHTML="";$("missChip").style.display="none";
+  const k=$("cat").value;
+  await run(all.filter(x=>k==="كل الفئات"||x.k===k));
+  btn.disabled=false;
+};
+$("addb").onclick=()=>{
+  const words=$("add").value.split(/[،,]/).map(w=>w.trim()).filter(Boolean);
+  if(!words.length){toast("اكتب كلمة واحدة على الأقل","warn");return}
+  run(words.map(w=>({w})));
+  $("add").value="";
+};
+$("btnPrint").onclick=()=>print();
+
+const sheet=$("sheet"),sheetBody=$("sheetBody");
+const tabCards=$("tabCards"),tabSettings=$("tabSettings"),tabPrint=$("tabPrint");
+function openSheet(){
+  if(!sheetBody.children.length){
+    const side=document.querySelector(".side");
+    side.querySelectorAll(".group").forEach(g=>sheetBody.append(g));
+  }
+  sheet.classList.add("open");
+  tabSettings.classList.add("active");
+  tabCards.classList.remove("active");
+}
+function closeSheet(){
+  sheet.classList.remove("open");
+  tabCards.classList.add("active");
+  tabSettings.classList.remove("active");
+  const side=document.querySelector(".side");
+  sheetBody.querySelectorAll(".group").forEach(g=>side.append(g));
+}
+tabSettings.onclick=openSheet;
+tabCards.onclick=closeSheet;
+$("sheetClose").onclick=closeSheet;
+sheet.onclick=e=>{if(e.target===sheet)closeSheet()};
+tabPrint.onclick=()=>{closeSheet();print()};
+</script>
+</body>
+</html>
